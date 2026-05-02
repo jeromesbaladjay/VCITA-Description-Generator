@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VCITA Description Generator</title>
+<link rel="icon" type="Logo.png" href="Logo.png">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Custom scrollbar for the textarea */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #0B1120;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#0B1120] p-6 md:p-12 font-sans text-slate-200">
+    <div class="max-w-5xl mx-auto space-y-8">
+        
+        <!-- Header Section -->
+        <div class="text-center space-y-4">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-cyan-400/10 rounded-2xl mb-2 shadow-[0_0_30px_rgba(34,211,238,0.15)] border border-cyan-500/20">
+                <i data-lucide="sparkles" class="w-8 h-8 text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]"></i>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-white tracking-tight">
+                VCITA Description Generator
+            </h1>
+            <p class="text-slate-400 max-w-xl mx-auto text-lg">
+                Paste your client's services below to instantly generate friendly, SEO-ready welcome descriptions. Made by JSB
+            </p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8 items-start">
+            
+            <!-- Input Section -->
+            <div class="bg-[#131C2D] rounded-2xl shadow-xl border border-slate-800 p-6 space-y-5">
+                <div class="flex items-center space-x-2 text-cyan-400 font-semibold mb-2">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                    <h2>1. Paste Services Here</h2>
+                </div>
+                <textarea
+                    id="inputText"
+                    class="w-full h-64 p-4 border border-slate-800 rounded-xl bg-[#0B1120] text-slate-200 placeholder-slate-600 focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 outline-none transition-all resize-none shadow-inner custom-scrollbar"
+                    placeholder="Example:&#10;> Engine Repairs&#10;> Transmission&#10;> Auto AC Repair&#10;> Preventative Maintenance"
+                ></textarea>
+                <button
+                    onclick="handleGenerate()"
+                    class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-3 px-6 rounded-xl flex items-center justify-center space-x-2 transition-all shadow-[0_0_15px_rgba(34,211,238,0.25)] hover:shadow-[0_0_25px_rgba(34,211,238,0.45)] focus:ring-4 focus:ring-cyan-500/30 active:scale-[0.98]"
+                >
+                    <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    <span>Generate Descriptions</span>
+                </button>
+            </div>
+
+            <!-- Output Section -->
+            <div class="space-y-4">
+                <div class="flex items-center space-x-2 text-cyan-400 font-semibold mb-2 ml-2">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <h2>2. Pick Your Favorite</h2>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="h-64 border-2 border-dashed border-slate-800 rounded-2xl flex flex-col items-center justify-center text-slate-500 p-8 text-center bg-[#131C2D]/50">
+                    <i data-lucide="file-text" class="w-10 h-10 mb-3 text-slate-600"></i>
+                    <p id="emptyStateText">Your generated descriptions will appear here.</p>
+                    <p class="text-sm mt-2 opacity-60">Paste text and click generate to start.</p>
+                </div>
+
+                <!-- Generated Options Container -->
+                <div id="outputContainer" class="space-y-4 hidden">
+                    <!-- Options will be injected here by JS -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons on load
+        lucide.createIcons();
+
+        // Helper to get random items from an array
+        const getRandomItems = (arr, num) => {
+            const shuffled = [...arr].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, num);
+        };
+
+        // Helper to format an array into a natural English list
+        const formatList = (items) => {
+            if (items.length === 0) return '';
+            if (items.length === 1) return items[0];
+            if (items.length === 2) return `${items[0]} and ${items[1]}`;
+            return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+        };
+
+        function handleGenerate() {
+            const inputText = document.getElementById('inputText').value;
+            const emptyState = document.getElementById('emptyState');
+            const emptyStateText = document.getElementById('emptyStateText');
+            const outputContainer = document.getElementById('outputContainer');
+
+            if (!inputText.trim()) {
+                emptyState.style.display = 'flex';
+                outputContainer.style.display = 'none';
+                emptyStateText.textContent = "Please paste some services in the box first!";
+                return;
+            }
+
+            // 1. Clean and parse the input
+            const rawLines = inputText.split('\n');
+            const cleanedServices = rawLines
+                .map(line => {
+                    // Remove leading bullet points, symbols, and extra spaces
+                    let cleaned = line.replace(/^[>\-*\•\s]+/, '').trim();
+                    // Lowercase for natural sentence flow, but keep it mostly intact
+                    return cleaned.toLowerCase();
+                })
+                .filter(line => line.length > 2); // Remove empty lines or tiny fragments
+
+            if (cleanedServices.length === 0) {
+                emptyState.style.display = 'flex';
+                outputContainer.style.display = 'none';
+                emptyStateText.textContent = "Couldn't detect any services. Try pasting a simple list!";
+                return;
+            }
+
+            // 2. Generate different variations based on the available services
+            const options = [];
+            const count = cleanedServices.length;
+
+            const twoItems = formatList(getRandomItems(cleanedServices, Math.min(2, count)));
+            const threeItems = formatList(getRandomItems(cleanedServices, Math.min(3, count)));
+
+            // Template 1: The "Classic"
+            options.push(
+                `Thanks for stopping by! We handle everything from ${count > 2 ? threeItems : twoItems} and more—feel free to reach out anytime.`
+            );
+
+            // Template 2: Direct & Welcoming
+            options.push(
+                `Welcome! Whether you need ${count >= 3 ? threeItems : twoItems}, our team has you covered. Please don't hesitate to contact us.`
+            );
+
+            // Template 3: The "From A to Z"
+            if (count >= 2) {
+                const splitItems = getRandomItems(cleanedServices, Math.min(4, count));
+                const firstHalf = splitItems.slice(0, 2).join(' and ');
+                const secondHalf = splitItems.length > 2 ? splitItems.slice(2).join(', ') : 'more';
+                
+                options.push(
+                    `Thanks for visiting! From ${firstHalf} to ${secondHalf}, we provide expert service you can rely on. Reach out today to see how we can help.`
+                );
+            }
+
+            // Template 4: Short & Punchy
+            options.push(
+                `Thanks for stopping by! We specialize in ${count >= 3 ? threeItems : twoItems}. Reach out anytime for fast, reliable service.`
+            );
+
+            // Hide empty state, show container
+            emptyState.style.display = 'none';
+            outputContainer.style.display = 'block';
+
+            // Render options
+            outputContainer.innerHTML = options.map((option, index) => `
+                <div class="group bg-[#131C2D] rounded-2xl shadow-lg border border-slate-800 p-5 hover:border-cyan-500/40 hover:shadow-[0_0_20px_rgba(34,211,238,0.08)] transition-all relative overflow-hidden">
+                    <p class="text-slate-300 pr-12 leading-relaxed" id="text-${index}">
+                        ${option}
+                    </p>
+                    
+                    <button
+                        onclick="handleCopy('text-${index}', this)"
+                        class="copy-btn absolute top-4 right-4 p-2 rounded-xl transition-all flex flex-col items-center justify-center bg-[#0B1120] text-slate-400 border border-slate-800 hover:bg-cyan-500/10 hover:text-cyan-400 hover:border-cyan-500/30 group-hover:opacity-100 opacity-70"
+                        title="Copy to clipboard"
+                    >
+                        <i data-lucide="copy" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            // Re-initialize icons for newly added HTML
+            lucide.createIcons();
+        }
+
+        function handleCopy(textId, btnElement) {
+            const textToCopy = document.getElementById(textId).innerText;
+
+            // Define classes for styling
+            const defaultClasses = "copy-btn absolute top-4 right-4 p-2 rounded-xl transition-all flex flex-col items-center justify-center bg-[#0B1120] text-slate-400 border border-slate-800 hover:bg-cyan-500/10 hover:text-cyan-400 hover:border-cyan-500/30 group-hover:opacity-100 opacity-70";
+            const successClasses = "copy-btn absolute top-4 right-4 p-2 rounded-xl transition-all flex flex-col items-center justify-center bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+
+            // Copy execution
+            const executeCopy = () => {
+                // Change appearance to success
+                btnElement.className = successClasses;
+                btnElement.innerHTML = '<i data-lucide="check" class="w-5 h-5"></i>';
+                lucide.createIcons();
+
+                // Revert after 2 seconds
+                setTimeout(() => {
+                    btnElement.className = defaultClasses;
+                    btnElement.innerHTML = '<i data-lucide="copy" class="w-5 h-5"></i>';
+                    lucide.createIcons();
+                }, 2000);
+            };
+
+            // Modern clipboard API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy).then(executeCopy);
+            } else {
+                // Fallback
+                const textArea = document.createElement("textarea");
+                textArea.value = textToCopy;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    executeCopy();
+                } catch (err) {
+                    console.error('Failed to copy', err);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+    </script>
+</body>
+</html>
